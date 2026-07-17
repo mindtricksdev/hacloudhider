@@ -3,6 +3,19 @@
 
   let now = Date.now();
 
+  function queryAllShadow(selector, root = document) {
+    let elements = Array.from(root.querySelectorAll(selector));
+
+    // Find all elements that have a shadow root
+    const hosts = root.querySelectorAll('*');
+    for (const host of hosts) {
+      if (host.shadowRoot) {
+        elements = elements.concat(queryAllShadow(selector, host.shadowRoot));
+      }
+    }
+    return elements;
+  }
+
   function hideCloudElement() {
     // Simple shadow DOM traversal
     function findInDOM(root) {
@@ -10,7 +23,7 @@
 
       // Look for the cloud element
       if (root.querySelectorAll) {
-        const items = root.querySelectorAll('ha-md-list-item[type="link"]');
+        const items = queryAllShadow('ha-list-item-button', root);
         for (let item of items) {
           if (
             item.textContent &&

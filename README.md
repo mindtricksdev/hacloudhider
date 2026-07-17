@@ -60,7 +60,7 @@ The script is designed to be efficient and only runs the hiding logic when neces
 
 ## Compatibility
 
-- ✅ Home Assistant 2023.1+
+- ✅ Home Assistant 2026.7+
 - ✅ All modern browsers
 - ✅ Works with custom themes
 - ✅ Compatible with other frontend integrations
