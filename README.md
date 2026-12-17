@@ -33,6 +33,14 @@ If you prefer not to see the Home Assistant Cloud option in your sidebar menu, t
 7. Find "Home Assistant Cloud Hider" in the list and click "Download"
 8. Restart Home Assistant
 
+HACS adds the plugin as a dashboard resource, and Home Assistant only loads dashboard resources once a dashboard has been opened. If you open or refresh a Settings page directly, the menu item stays visible until you visit a dashboard. To load the plugin on every page, also add it to `configuration.yaml` and restart Home Assistant:
+
+```yaml
+frontend:
+  extra_module_url:
+    - /hacsfiles/hacloudhider/cloud_hider.js
+```
+
 ### Manual Installation
 
 1. Download the `cloud_hider.js` file from the latest release

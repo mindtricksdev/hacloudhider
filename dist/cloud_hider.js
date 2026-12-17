@@ -1,6 +1,11 @@
 (function () {
   "use strict";
 
+  // The script may be loaded both as a dashboard resource and through
+  // frontend.extra_module_url; only run it once
+  if (window.__haCloudHiderLoaded) return;
+  window.__haCloudHiderLoaded = true;
+
   let now = Date.now();
 
   function queryAllShadow(selector, root = document) {
