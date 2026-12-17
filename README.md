@@ -6,7 +6,7 @@
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/custom-components/hacs)
 
-A simple HACS frontend integration that hides the "Home Assistant Cloud" menu item from your Home Assistant sidebar.
+A simple HACS frontend integration that hides the "Home Assistant Cloud" menu item (called "Home Assistant Link" in newer Home Assistant versions) from your Home Assistant sidebar.
 
 ## Why?
 
@@ -14,7 +14,7 @@ If you prefer not to see the Home Assistant Cloud option in your sidebar menu, t
 
 ## Features
 
-- ✅ Automatically hides the "Home Assistant Cloud" menu item
+- ✅ Automatically hides the "Home Assistant Cloud" / "Home Assistant Link" menu item
 - ✅ Works across all Home Assistant pages and navigation and on mobile devices
 - ✅ Handles dynamic sidebar updates and route changes
 - ✅ Lightweight and efficient
@@ -32,6 +32,14 @@ If you prefer not to see the Home Assistant Cloud option in your sidebar menu, t
 6. Click "Add"
 7. Find "Home Assistant Cloud Hider" in the list and click "Download"
 8. Restart Home Assistant
+
+HACS adds the plugin as a dashboard resource, and Home Assistant only loads dashboard resources once a dashboard has been opened. If you open or refresh a Settings page directly, the menu item stays visible until you visit a dashboard. To load the plugin on every page, also add it to `configuration.yaml` and restart Home Assistant:
+
+```yaml
+frontend:
+  extra_module_url:
+    - /hacsfiles/hacloudhider/cloud_hider.js
+```
 
 ### Manual Installation
 
@@ -76,7 +84,7 @@ The script is designed to be efficient and only runs the hiding logic when neces
 
 ### Need to access Home Assistant Cloud settings?
 
-You can still access Home Assistant Cloud settings directly via URL: `/config/cloud`
+You can still access Home Assistant Cloud (now Home Assistant Link) settings directly via URL: `/config/cloud`
 
 ## Contributing
 

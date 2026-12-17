@@ -1,6 +1,11 @@
 (function () {
   "use strict";
 
+  // The script may be loaded both as a dashboard resource and through
+  // frontend.extra_module_url; only run it once
+  if (window.__haCloudHiderLoaded) return;
+  window.__haCloudHiderLoaded = true;
+
   let now = Date.now();
 
   function queryAllShadow(selector, root = document) {
@@ -16,63 +21,70 @@
     return elements;
   }
 
+  // Older frontends label the item "Home Assistant Cloud", newer ones
+  // "Home Assistant Link". The /config/cloud link is used by both and does
+  // not depend on the UI language.
+  const CLOUD_PATH = "/config/cloud";
+  const CLOUD_LABELS = ["Home Assistant Cloud", "Home Assistant Link"];
+
+  function isCloudItem(item) {
+    const href = item.href || item.getAttribute("href") || "";
+    if (href === CLOUD_PATH || href.endsWith(CLOUD_PATH)) return true;
+
+    // Newer frontends pass the label as the `headline` property and render it
+    // inside the shadow root, so textContent no longer contains it
+    const label = [item.headline, item.textContent].filter(Boolean).join(" ");
+    return CLOUD_LABELS.some((text) => label.includes(text));
+  }
+
+  // The element we hid, so it can be shown again if the frontend reuses it
+  // for a different page
+  let hiddenElement = null;
+
   function hideCloudElement() {
-    // Simple shadow DOM traversal
-    function findInDOM(root) {
-      if (!root) return null;
-
-      // Look for the cloud element
-      if (root.querySelectorAll) {
-        const items = queryAllShadow('ha-list-item-button', root);
-        for (let item of items) {
-          if (
-            item.textContent &&
-            item.textContent.includes("Home Assistant Cloud")
-          ) {
-            return item;
-          }
-        }
-      }
-
-      // Recurse through shadow DOM
-      if (root.children) {
-        for (let child of root.children) {
-          const found = findInDOM(child);
-          if (found) return found;
-        }
-      }
-      if (root.shadowRoot) {
-        for (let child of root.shadowRoot.children) {
-          const found = findInDOM(child);
-          if (found) return found;
-        }
-      }
-
-      return null;
+    if (
+      hiddenElement &&
+      (!hiddenElement.isConnected || !isCloudItem(hiddenElement))
+    ) {
+      hiddenElement.style.display = "";
+      hiddenElement = null;
     }
 
-    const element = findInDOM(document.body);
-    if (element && element.style.display !== "none") {
+    // One pass over the document, including shadow roots
+    const element = queryAllShadow("ha-list-item-button").find(isCloudItem);
+    if (!element) return false;
+
+    if (element.style.display !== "none") {
       // Just ONE reliable hiding method
       element.style.display = "none";
+      hiddenElement = element;
       const took = Date.now() - now;
       console.log(`HAC Cloud hidden! (took ${took} ms)`);
-
-      return true;
     }
-    return false;
+    return true;
+  }
+
+  // After each trigger, keep checking for a while: on a full page load the
+  // settings page can take several seconds to render, and it can re-render
+  // after it first appears
+  const CHECK_INTERVAL = 250;
+  const CHECK_DURATION = 10000;
+  let checkUntil = 0;
+  let checkTimer = null;
+
+  function runChecks() {
+    checkTimer = null;
+    hideCloudElement();
+    if (Date.now() < checkUntil) {
+      checkTimer = setTimeout(runChecks, CHECK_INTERVAL);
+    }
   }
 
   function tryHideRepeatedly() {
     now = Date.now();
-    hideCloudElement();
-    setTimeout(hideCloudElement, 10);
-    setTimeout(hideCloudElement, 30);
-    setTimeout(hideCloudElement, 50);
-    setTimeout(hideCloudElement, 100);
-    setTimeout(hideCloudElement, 200);
-    setTimeout(hideCloudElement, 500);
-    setTimeout(hideCloudElement, 1500);
+    checkUntil = now + CHECK_DURATION;
+    if (checkTimer) clearTimeout(checkTimer);
+    runChecks();
   }
 
   // Initial hide attempts
@@ -94,7 +106,7 @@
   setInterval(checkForNavigation, 300);
 
   // Also listen for HA-specific events
-  ["popstate", "click", "location-changed"].forEach((event) => {
+  ["popstate", "click"].forEach((event) => {
     document.addEventListener(
       event,
       () => {
@@ -102,6 +114,11 @@
       },
       true
     );
+  });
+
+  // Home Assistant fires location-changed on window, not document
+  window.addEventListener("location-changed", () => {
+    tryHideRepeatedly();
   });
 
   // Monitor for sidebar opening (HA often reloads sidebar content)
