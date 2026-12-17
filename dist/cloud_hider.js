@@ -16,6 +16,22 @@
     return elements;
   }
 
+  // Older frontends label the item "Home Assistant Cloud", newer ones
+  // "Home Assistant Link". The /config/cloud link is used by both and does
+  // not depend on the UI language.
+  const CLOUD_PATH = "/config/cloud";
+  const CLOUD_LABELS = ["Home Assistant Cloud", "Home Assistant Link"];
+
+  function isCloudItem(item) {
+    const href = item.href || item.getAttribute("href") || "";
+    if (href === CLOUD_PATH || href.endsWith(CLOUD_PATH)) return true;
+
+    // Newer frontends pass the label as the `headline` property and render it
+    // inside the shadow root, so textContent no longer contains it
+    const label = [item.headline, item.textContent].filter(Boolean).join(" ");
+    return CLOUD_LABELS.some((text) => label.includes(text));
+  }
+
   function hideCloudElement() {
     // Simple shadow DOM traversal
     function findInDOM(root) {
@@ -25,10 +41,7 @@
       if (root.querySelectorAll) {
         const items = queryAllShadow('ha-list-item-button', root);
         for (let item of items) {
-          if (
-            item.textContent &&
-            item.textContent.includes("Home Assistant Cloud")
-          ) {
+          if (isCloudItem(item)) {
             return item;
           }
         }
